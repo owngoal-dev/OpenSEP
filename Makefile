@@ -1,8 +1,15 @@
-LLVM_PREFIX ?= /opt/homebrew/opt/llvm/bin
+# Homebrew's llvm and lld (iphone-cli: `make bootstrap`), found where this
+# host's Homebrew keeps them; LLVM_PREFIX and LLD override.
+ifeq ($(origin LLVM_PREFIX),undefined)
+LLVM_PREFIX := $(shell brew --prefix llvm 2>/dev/null)/bin
+endif
+ifeq ($(origin LLD),undefined)
+LLD := $(shell brew --prefix lld 2>/dev/null)/bin/ld.lld
+endif
 CC := $(LLVM_PREFIX)/clang
 HOST_CC ?= clang
 AR := $(LLVM_PREFIX)/llvm-ar
-LD := /opt/homebrew/bin/ld.lld
+LD := $(LLD)
 OBJCOPY := $(LLVM_PREFIX)/llvm-objcopy
 READOBJ := $(LLVM_PREFIX)/llvm-readobj
 UV := uv run --no-project
