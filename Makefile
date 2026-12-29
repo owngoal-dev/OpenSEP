@@ -67,9 +67,11 @@ all: $(ROM)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/obj/c/%.o: src/%.c | $(BUILD)
+# The compiler writes the headers of each object into a .d file beside it.  This file is
+# there for the flags, and for objects that have no .d file yet.
+$(BUILD)/obj/c/%.o: src/%.c Makefile | $(BUILD)
 	mkdir -p $(@D)
-	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c $< -o $@
+	$(CC) $(CFLAGS) -MMD -MP -ffunction-sections -fdata-sections -c $< -o $@
 
 # boot_platform.c and boot/start.S depend on PLATFORM (src:Makefile:29).
 # Invalidate their linked outputs too: Make 3.81 does not distinguish a
@@ -84,13 +86,15 @@ $(BUILD)/obj/c/runtime/boot/boot_platform.o: $(BUILD)/platform
 $(BUILD)/obj/host/runtime/boot/boot_platform.o: $(BUILD)/platform
 $(BUILD)/obj/asm/runtime/boot/start.o: $(BUILD)/platform
 
-$(BUILD)/obj/asm/%.o: src/%.S | $(BUILD)
+$(BUILD)/obj/asm/%.o: src/%.S Makefile | $(BUILD)
 	mkdir -p $(@D)
-	$(CC) $(ASFLAGS) $< -o $@
+	$(CC) $(ASFLAGS) -MMD -MP $< -o $@
 
-$(BUILD)/obj/host/%.o: src/%.c | $(BUILD)
+-include $(OBJECTS:.o=.d) $(HOST_OBJECTS:.o=.d)
+
+$(BUILD)/obj/host/%.o: src/%.c Makefile | $(BUILD)
 	mkdir -p $(@D)
-	$(HOST_CC) $(HOST_TEST_CFLAGS) -c $< -o $@
+	$(HOST_CC) $(HOST_TEST_CFLAGS) -MMD -MP -c $< -o $@
 
 $(ELF): $(OBJECTS) linker.ld
 	$(LD) $(LDFLAGS) $(OBJECTS) -o $@
